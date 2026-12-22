@@ -1,0 +1,40 @@
+{
+    "name": "cvrkode/cvrkode",
+    "description": "PHP-klient til cvrkode: danske CVR-data (virksomheder, P-enheder, regnskaber, ejere, roller, ansatte og målgruppesøgning) gennem en enkel API.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["cvr", "cvr-nummer", "cvr-api", "virk", "erhvervsstyrelsen", "danmark", "denmark", "company-data", "virksomhedsdata"],
+    "homepage": "https://cvrkode.dk",
+    "authors": [
+        {
+            "name": "Rishah ApS (cvrkode)",
+            "email": "support@cvrkode.dk",
+            "homepage": "https://cvrkode.dk"
+        }
+    ],
+    "support": {
+        "email": "support@cvrkode.dk",
+        "docs": "https://cvrkode.dk/dokumentation.php"
+    },
+    "require": {
+        "php": ">=8.1",
+        "ext-curl": "*",
+        "ext-json": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Cvrkode\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Cvrkode\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
