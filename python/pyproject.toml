@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cvrkode"
+version = "1.1.0"
+description = "Klient til cvrkode: danske CVR-data (virksomheder, P-enheder, regnskaber, ejere, roller, ansatte og målgruppesøgning) gennem en enkel API."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "Rishah ApS (cvrkode)", email = "support@cvrkode.dk" }]
+keywords = ["cvr", "cvr-nummer", "cvr-api", "virk", "erhvervsstyrelsen", "danmark", "denmark", "virksomhedsdata"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Natural Language :: Danish",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://cvrkode.dk"
+Documentation = "https://cvrkode.dk/dokumentation.php"
+Source = "https://github.com/cvrkode/cvrkode"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+cvrkode = ["py.typed"]

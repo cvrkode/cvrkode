@@ -1,0 +1,5 @@
+# JitPack bygger Java-pakken fra mappen java/.
+jdk:
+  - openjdk11
+install:
+  - cd java && mvn -B -q install -DskipTests

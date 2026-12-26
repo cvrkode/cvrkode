@@ -1,0 +1,470 @@
+openapi: 3.1.0
+info:
+  title: cvrkode
+  version: 1.1.0
+  summary: Danske CVR-data gennem en enkel API.
+  description: |
+    Virksomheder, produktionsenheder, regnskaber, ejere, datterselskaber, roller, ansatte og
+    målgruppesøgning fra Det Centrale Virksomhedsregister. Alle data i alle abonnementer.
+
+    Alle kald bruger GET og svarer med JSON. Nøglen sendes i headeren `Authorization: Bearer <nøgle>`.
+    Nøgler laves på profilsiden på cvrkode.dk.
+
+    **Grænse:** højst 10 kald i sekundet pr. nøgle. Kald nr. 11 får 429 `for_mange_kald` med `Retry-After`.
+
+    **Reklamebeskyttelse:** Står `reklamebeskyttet` til `true`, har virksomheden frabedt sig henvendelser
+    med henblik på direkte markedsføring. Det er ulovligt at se bort fra det (bekendtgørelse om CVR, § 16).
+
+    **Reelle ejere** er ikke offentlige og fjernes fra alle svar.
+
+    Den fulde dokumentation er på https://cvrkode.dk/dokumentation.php og er en del af aftalen.
+  contact:
+    name: cvrkode (Rishah ApS)
+    email: support@cvrkode.dk
+    url: https://cvrkode.dk
+  termsOfService: https://cvrkode.dk/betingelser.php
+servers:
+  - url: https://cvrkode.dk
+security:
+  - noegle: []
+tags:
+  - name: Nøgle
+  - name: CVR
+    description: Svar i Erhvervsstyrelsens eget format.
+  - name: Virksomhed
+    description: Svar i cvrkodes eget, flade format.
+
+paths:
+  /api/test/apikey:
+    get:
+      tags: [Nøgle]
+      operationId: testApiKey
+      summary: Prøv nøglen
+      description: Svarer med jeres kundenummer, hvis nøglen virker. Tæller ikke som et opslag.
+      responses:
+        '200':
+          description: Nøglen virker.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user_id]
+                properties:
+                  user_id: { type: string, examples: ['42'] }
+        '401': { $ref: '#/components/responses/Noegle' }
+        '403': { $ref: '#/components/responses/Spaerret' }
+        '429': { $ref: '#/components/responses/ForMangeKald' }
+        '500': { $ref: '#/components/responses/InternFejl' }
+
+  /api/cvr/virksomhed:
+    get:
+      tags: [CVR]
+      operationId: virksomhed
+      summary: Slå virksomheder op på CVR-nummer eller navn
+      description: |
+        Send enten `cvr_nummer` eller `navn`. Sendes begge, bruges kun `cvr_nummer`.
+        Svaret er en liste af virksomheder i Erhvervsstyrelsens format, uden reelle ejere.
+        Listen er tom, hvis registret ikke kender det, der blev spurgt om.
+      parameters:
+        - name: cvr_nummer
+          in: query
+          description: Et CVR-nummer på præcis otte cifre, eller op til 10 numre adskilt af komma.
+          schema: { type: string, pattern: '^[0-9]{8}(,[0-9]{8}){0,9}$' }
+          example: '36455071'
+        - name: navn
+          in: query
+          description: Et virksomhedsnavn, højst 200 tegn. Alle ord skal passe. Giver højst 25 virksomheder.
+          schema: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '200': { $ref: '#/components/responses/CvrListe' }
+        '400': { $ref: '#/components/responses/Ugyldig' }
+        '401': { $ref: '#/components/responses/Noegle' }
+        '403': { $ref: '#/components/responses/Spaerret' }
+        '429': { $ref: '#/components/responses/ForMangeKald' }
+        '500': { $ref: '#/components/responses/InternFejl' }
+        '503': { $ref: '#/components/responses/RegistretSvarerIkke' }
+
+  /api/cvr/produktionsenhed:
+    get:
+      tags: [CVR]
+      operationId: produktionsenhed
+      summary: Slå produktionsenheder op på P-nummer eller adresse
+      description: Send enten `p_nummer` eller `adresse`. Sendes begge, bruges kun `p_nummer`.
+      parameters:
+        - name: p_nummer
+          in: query
+          description: Et P-nummer på præcis ti cifre, eller op til 10 numre adskilt af komma.
+          schema: { type: string, pattern: '^[0-9]{10}(,[0-9]{10}){0,9}$' }
+        - name: adresse
+          in: query
+          description: Fx «Nybrovej 410 2800». Vejnavn, husnummer og postnummer skal alle passe. Højst 25.
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200': { $ref: '#/components/responses/CvrListe' }
+        '400': { $ref: '#/components/responses/Ugyldig' }
+        '401': { $ref: '#/components/responses/Noegle' }
+        '403': { $ref: '#/components/responses/Spaerret' }
+        '429': { $ref: '#/components/responses/ForMangeKald' }
+        '500': { $ref: '#/components/responses/InternFejl' }
+        '503': { $ref: '#/components/responses/RegistretSvarerIkke' }
+
+  /api/cvr/regnskab:
+    get:
+      tags: [CVR]
+      operationId: regnskab
+      summary: Offentliggjorte årsrapporter
+      description: |
+        Nyeste først, med periode, tidspunkt og links til dokumenterne (PDF og XBRL).
+        Linkene peger direkte på Erhvervsstyrelsen. Uden `omgjort` kun det gældende regnskab for hver periode.
+      parameters:
+        - $ref: '#/components/parameters/CvrNummer'
+        - name: dato
+          in: query
+          description: Kun regnskaber, hvis periode indeholder datoen.
+          schema: { type: string, format: date }
+          example: '2024-06-30'
+        - name: omgjort
+          in: query
+          description: '`true` giver også regnskaber, der senere er rettet.'
+          schema: { type: boolean }
+      responses:
+        '200': { $ref: '#/components/responses/CvrListe' }
+        '400': { $ref: '#/components/responses/Ugyldig' }
+        '401': { $ref: '#/components/responses/Noegle' }
+        '403': { $ref: '#/components/responses/Spaerret' }
+        '429': { $ref: '#/components/responses/ForMangeKald' }
+        '500': { $ref: '#/components/responses/InternFejl' }
+        '503': { $ref: '#/components/responses/RegistretSvarerIkke' }
+
+  /api/virksomhed/ejere:
+    get:
+      tags: [Virksomhed]
+      operationId: ejere
+      summary: Legale ejere op gennem kæden
+      description: |
+        Virksomhedens legale ejere og videre op gennem de ejere, der selv er virksomheder, højst fem led.
+        Kun legale ejere; reelle ejere gives aldrig videre. Kun ejere med mere end 5 % skal anmeldes.
+      parameters:
+        - $ref: '#/components/parameters/CvrNummerValgfri'
+        - $ref: '#/components/parameters/Enhedsnummer'
+      responses:
+        '200':
+          description: Ejerforhold.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Ejerforhold' } }
+        '400': { $ref: '#/components/responses/Ugyldig' }
+        '401': { $ref: '#/components/responses/Noegle' }
+        '403': { $ref: '#/components/responses/Spaerret' }
+        '429': { $ref: '#/components/responses/ForMangeKald' }
+        '500': { $ref: '#/components/responses/InternFejl' }
+        '503': { $ref: '#/components/responses/RegistretSvarerIkke' }
+
+  /api/virksomhed/datterselskaber:
+    get:
+      tags: [Virksomhed]
+      operationId: datterselskaber
+      summary: Ejede virksomheder ned gennem kæden
+      parameters:
+        - $ref: '#/components/parameters/CvrNummerValgfri'
+        - $ref: '#/components/parameters/Enhedsnummer'
+      responses:
+        '200':
+          description: Ejerforhold.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Ejerforhold' } }
+        '400': { $ref: '#/components/responses/Ugyldig' }
+        '401': { $ref: '#/components/responses/Noegle' }
+        '403': { $ref: '#/components/responses/Spaerret' }
+        '429': { $ref: '#/components/responses/ForMangeKald' }
+        '500': { $ref: '#/components/responses/InternFejl' }
+        '503': { $ref: '#/components/responses/RegistretSvarerIkke' }
+
+  /api/virksomhed/roller:
+    get:
+      tags: [Virksomhed]
+      operationId: roller
+      summary: Direktion, bestyrelse, stiftere, revisor m.fl.
+      description: Samlet pr. deltager. Uden `aktiv=false` kun de roller, der gælder nu.
+      parameters:
+        - $ref: '#/components/parameters/CvrNummer'
+        - name: aktiv
+          in: query
+          description: '`false` giver også tidligere roller.'
+          schema: { type: boolean, default: true }
+      responses:
+        '200':
+          description: Roller.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Roller' } }
+        '400': { $ref: '#/components/responses/Ugyldig' }
+        '401': { $ref: '#/components/responses/Noegle' }
+        '403': { $ref: '#/components/responses/Spaerret' }
+        '429': { $ref: '#/components/responses/ForMangeKald' }
+        '500': { $ref: '#/components/responses/InternFejl' }
+        '503': { $ref: '#/components/responses/RegistretSvarerIkke' }
+
+  /api/virksomhed/ansatte:
+    get:
+      tags: [Virksomhed]
+      operationId: ansatte
+      summary: Ansatte og årsværk
+      description: |
+        Pr. måned, kvartal og år, nyeste først. `dato` er periodens første dag. Er kun et interval kendt,
+        står tallet som null og intervallet i `ansatte_interval` og `aarsvaerk_interval`.
+      parameters:
+        - $ref: '#/components/parameters/CvrNummer'
+      responses:
+        '200':
+          description: Ansatte.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Ansatte' } }
+        '400': { $ref: '#/components/responses/Ugyldig' }
+        '401': { $ref: '#/components/responses/Noegle' }
+        '403': { $ref: '#/components/responses/Spaerret' }
+        '429': { $ref: '#/components/responses/ForMangeKald' }
+        '500': { $ref: '#/components/responses/InternFejl' }
+        '503': { $ref: '#/components/responses/RegistretSvarerIkke' }
+
+  /api/virksomhed/soeg:
+    get:
+      tags: [Virksomhed]
+      operationId: soeg
+      summary: Søg efter målgrupper
+      description: |
+        Alle felter er valgfri og kan kombineres. Lister er adskilt af komma.
+        Reklamebeskyttede virksomheder må ikke kontaktes med henblik på salg.
+      parameters:
+        - { name: hovedbranchekoder, in: query, description: 'Branchekoder uden punktum, fx 620100.', schema: { type: string }, example: '620100,620200' }
+        - { name: bibranchekoder, in: query, schema: { type: string } }
+        - { name: virksomhedsformer, in: query, description: 'Fx ApS,A/S.', schema: { type: string } }
+        - { name: postnumre, in: query, schema: { type: string }, example: '8000,2100' }
+        - { name: kommunekoder, in: query, schema: { type: string }, example: '101,751' }
+        - { name: stiftelsesdato_min, in: query, schema: { type: string, format: date } }
+        - { name: stiftelsesdato_max, in: query, schema: { type: string, format: date } }
+        - { name: reklamebeskyttet, in: query, schema: { type: boolean } }
+        - { name: kontaktoplysninger, in: query, schema: { type: boolean } }
+        - { name: ansatte_min, in: query, description: 'Efter den seneste indberetning.', schema: { type: integer, minimum: 0 } }
+        - { name: ansatte_max, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: aarsvaerk_min, in: query, schema: { type: number, minimum: 0 } }
+        - { name: aarsvaerk_max, in: query, schema: { type: number, minimum: 0 } }
+        - { name: limit, in: query, description: 'Højst 100, som også er standard.', schema: { type: integer, minimum: 1, maximum: 100, default: 100 } }
+        - { name: pagination_token, in: query, description: 'Næste side: send det pagination_token, det forrige svar gav.', schema: { type: string } }
+      responses:
+        '200':
+          description: Én side af søgningen.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Soegeresultat' }
+        '400': { $ref: '#/components/responses/Ugyldig' }
+        '401': { $ref: '#/components/responses/Noegle' }
+        '403': { $ref: '#/components/responses/Spaerret' }
+        '429': { $ref: '#/components/responses/ForMangeKald' }
+        '500': { $ref: '#/components/responses/InternFejl' }
+        '503': { $ref: '#/components/responses/RegistretSvarerIkke' }
+
+components:
+  securitySchemes:
+    noegle:
+      type: http
+      scheme: bearer
+      description: API-nøglen fra profilsiden på cvrkode.dk.
+
+  parameters:
+    CvrNummer:
+      name: cvr_nummer
+      in: query
+      required: true
+      description: Et CVR-nummer på præcis otte cifre.
+      schema: { type: string, pattern: '^[0-9]{8}$' }
+      example: '36455071'
+    CvrNummerValgfri:
+      name: cvr_nummer
+      in: query
+      description: Et CVR-nummer på præcis otte cifre. Påkrævet, medmindre enhedsnummer sendes.
+      schema: { type: string, pattern: '^[0-9]{8}$' }
+      example: '36455071'
+    Enhedsnummer:
+      name: enhedsnummer
+      in: query
+      description: I stedet for cvr_nummer. Sendes begge, bruges enhedsnummer.
+      schema: { type: string, pattern: '^[0-9]+$' }
+
+  headers:
+    RetryAfter:
+      description: Sekunder, der skal ventes, før kaldet prøves igen.
+      schema: { type: integer, minimum: 1 }
+
+  responses:
+    CvrListe:
+      description: Liste i Erhvervsstyrelsens eget format. Tom, hvis registret ikke kender det, der blev spurgt om.
+      content:
+        application/json:
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/CvrPost' }
+    Ugyldig:
+      description: '`ugyldig_forespoergsel` — et felt har en form, der ikke kan bruges, eller et påkrævet felt mangler.'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Fejl' } } }
+    Noegle:
+      description: '`noegle_mangler` eller `noegle_ugyldig`.'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Fejl' } } }
+    Spaerret:
+      description: '`kunde_spaerret` eller `email_ubekraeftet`.'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Fejl' } } }
+    ForMangeKald:
+      description: '`for_mange_kald` — mere end 10 kald i samme sekund. Tæller ikke.'
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content: { application/json: { schema: { $ref: '#/components/schemas/Fejl' } } }
+    InternFejl:
+      description: '`intern_fejl` — uventet fejl hos cvrkode.'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Fejl' } } }
+    RegistretSvarerIkke:
+      description: '`registret_svarer_ikke` — Erhvervsstyrelsens register svarer ikke lige nu. Tæller ikke.'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Fejl' } } }
+
+  schemas:
+    Fejl:
+      type: object
+      required: [ok, fejl, besked]
+      properties:
+        ok: { const: false }
+        fejl:
+          type: string
+          description: Fast kode, der ikke skifter. Læs den i jeres system.
+          enum: [ugyldig_forespoergsel, noegle_mangler, noegle_ugyldig, kunde_spaerret, email_ubekraeftet,
+                 metode_ikke_tilladt, for_mange_kald, intern_fejl, registret_svarer_ikke]
+        besked:
+          type: string
+          description: Forklaring til et menneske.
+
+    CvrPost:
+      type: object
+      description: |
+        Virksomhed, produktionsenhed eller regnskab i Erhvervsstyrelsens eget format, som registret leverer det,
+        uden reelle ejere. Kun de mest brugte felter er beskrevet her.
+      additionalProperties: true
+      properties:
+        cvrNummer: { type: integer }
+        pNummer: { type: integer }
+        reklamebeskyttet: { type: boolean }
+        virksomhedMetadata:
+          type: object
+          additionalProperties: true
+          properties:
+            nyesteNavn:
+              type: object
+              additionalProperties: true
+              properties:
+                navn: { type: string }
+            sammensatStatus: { type: string }
+            nyesteBeliggenhedsadresse: { $ref: '#/components/schemas/Adresse' }
+
+    Adresse:
+      type: object
+      additionalProperties: true
+      properties:
+        vejnavn: { type: [string, 'null'] }
+        husnummerFra: { type: [integer, 'null'] }
+        bogstavFra: { type: [string, 'null'] }
+        husnummerTil: { type: [integer, 'null'] }
+        bogstavTil: { type: [string, 'null'] }
+        etage: { type: [string, 'null'] }
+        sidedoer: { type: [string, 'null'] }
+        conavn: { type: [string, 'null'] }
+        postnummer: { type: [integer, 'null'] }
+        postdistrikt: { type: [string, 'null'] }
+        bynavn: { type: [string, 'null'] }
+        fritekst: { type: [string, 'null'] }
+
+    Ejerforhold:
+      type: object
+      properties:
+        ejer_enhedsnummer: { type: integer }
+        ejer_navn: { type: string }
+        ejer_cvr_nummer: { type: [integer, 'null'] }
+        ejer_enhedstype: { type: string, examples: [VIRKSOMHED] }
+        ejerforhold: { type: string, const: Legal ejer }
+        virksomhed_enhedsnummer: { type: integer }
+        virksomhed_navn: { type: string }
+        virksomhed_cvr_nummer: { type: integer }
+        virksomhedsform: { type: [string, 'null'] }
+        ejerandel: { type: [string, 'null'], description: 'Andel som tekst, fx "1.0".' }
+        ejerandel_gyldig_fra: { type: [string, 'null'], format: date-time }
+        ejerandel_gyldig_til: { type: [string, 'null'], format: date-time }
+        stemmeret: { type: [string, 'null'] }
+        stemmeret_gyldig_fra: { type: [string, 'null'], format: date-time }
+        stemmeret_gyldig_til: { type: [string, 'null'], format: date-time }
+        distance: { type: integer, minimum: 1, maximum: 5, description: 'Antal led: 1 er direkte.' }
+
+    Roller:
+      type: object
+      properties:
+        cvr_nummer: { type: integer }
+        enhedsnummer: { type: integer }
+        navn: { type: string }
+        deltagere:
+          type: array
+          items:
+            type: object
+            properties:
+              cvr_nummer: { type: [integer, 'null'] }
+              enhedsnummer: { type: integer }
+              enhedstype: { type: string, examples: [PERSON, VIRKSOMHED] }
+              navn: { type: string }
+              roller:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    organisation_hovedtype: { type: string, examples: [DIREKTION] }
+                    organisation_navn: { type: string }
+                    rolle: { type: string }
+                    gyldig_fra: { type: [string, 'null'], format: date-time }
+                    gyldig_til: { type: [string, 'null'], format: date-time }
+
+    Ansatte:
+      type: object
+      properties:
+        cvr_nummer: { type: integer }
+        ansatte:
+          type: array
+          items:
+            type: object
+            properties:
+              dato: { type: string, format: date }
+              rapporteringsinterval: { type: string, enum: [MAANED, KVARTAL, AAR] }
+              ansatte: { type: [integer, 'null'] }
+              ansatte_interval: { type: [string, 'null'] }
+              aarsvaerk: { type: [number, 'null'] }
+              aarsvaerk_interval: { type: [string, 'null'] }
+
+    Soegeresultat:
+      type: object
+      required: [pagination_token, virksomheder]
+      properties:
+        pagination_token:
+          type: [string, integer, 'null']
+          description: Send det i næste kald for næste side. null betyder, at der ikke er flere.
+        virksomheder:
+          type: array
+          items:
+            type: object
+            properties:
+              reklamebeskyttet: { type: boolean }
+              navn: { type: string }
+              cvr_nummer: { type: integer }
+              status: { type: string }
+              adresse: { type: string }
+              virksomhedsform: { type: [string, 'null'] }
+              stiftelsesdato: { type: [string, 'null'], format: date-time }
+              hovedbranche_kode: { type: [string, 'null'] }
+              bibranche_koder: { type: array, items: { type: string } }
+              ansatte_aarsvaerk_offentliggjort: { type: [string, 'null'], format: date-time }
+              ansatte_seneste_offentliggoerelse: { type: [integer, 'null'] }
+              aarsvaerk_seneste_offentliggoerelse: { type: [number, 'null'] }
+              kontaktoplysninger: { type: array, items: { type: string } }

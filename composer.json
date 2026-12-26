@@ -5,6 +5,7 @@
     "license": "MIT",
     "keywords": ["cvr", "cvr-nummer", "cvr-api", "virk", "erhvervsstyrelsen", "danmark", "denmark", "company-data", "virksomhedsdata"],
     "homepage": "https://cvrkode.dk",
+    "readme": "php/README.md",
     "authors": [
         {
             "name": "Rishah ApS (cvrkode)",
@@ -14,7 +15,8 @@
     ],
     "support": {
         "email": "support@cvrkode.dk",
-        "docs": "https://cvrkode.dk/dokumentation.php"
+        "docs": "https://cvrkode.dk/dokumentation.php",
+        "source": "https://github.com/cvrkode/cvrkode"
     },
     "require": {
         "php": ">=8.1",
@@ -26,12 +28,12 @@
     },
     "autoload": {
         "psr-4": {
-            "Cvrkode\\": "src/"
+            "Cvrkode\\": "php/src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Cvrkode\\Tests\\": "tests/"
+            "Cvrkode\\Tests\\": "php/tests/"
         }
     },
     "config": {

@@ -1,115 +1,27 @@
-# cvrkode-php
+# cvrkode – færdige pakker til alle de store sprog
 
-PHP-klient til [cvrkode](https://cvrkode.dk) — danske CVR-data i jeres eget system gennem en enkel API.
+[cvrkode](https://cvrkode.dk) giver danske CVR-data gennem en enkel API: virksomheder, produktionsenheder, regnskaber, ejere, datterselskaber, roller, ansatte og målgruppesøgning. Her ligger færdige pakker til seks sprog. De kender alle kald og de faste fejlkoder, venter selv og prøver igen, når grænsen pr. sekund er nået, og sender kun nøglen over en krypteret forbindelse.
 
-Virksomheder, produktionsenheder, regnskaber, ejere, datterselskaber, roller, ansatte og målgruppesøgning. Alle data i alle abonnementer.
-
-```bash
-composer require cvrkode/cvrkode
-```
-
-Kræver PHP 8.1 eller nyere med `curl` og `json`.
-
-## Kom i gang
-
-Opret en konto på [cvrkode.dk](https://cvrkode.dk/tilmeld.php), og lav en API-nøgle på profilsiden.
-
-```php
-use Cvrkode\Client;
-use Cvrkode\Virksomhed;
-
-$cvr = new Client(getenv('CVRKODE_NOEGLE'));
-
-$liste = $cvr->virksomhed('36455071');      // mellemrum og «DK» foran er i orden
-if ($liste === []) {
-    exit('Registret kender ikke nummeret.');
-}
-
-$v = Virksomhed::kort($liste[0]);
-echo $v['navn'];          // Rishah ApS
-echo $v['adresse'];       // Østerbrogade 226, 1. tv
-echo $v['postnummer'];    // 2100
-echo $v['by'];            // København Ø
-var_dump($v['aktiv']);    // true, hvis virksomheden ikke er ophørt, under konkurs el.lign.
-```
-
-`Virksomhed::kort()` er en genvej til de felter, de fleste har brug for. Hele svaret står i `$liste[0]` i Erhvervsstyrelsens eget format.
-
-## Alle kald
-
-| Metode | Kald | Svar |
+| Sprog | Installation | Mappe |
 |---|---|---|
-| `testApiKey()` | Prøv nøglen. Tæller ikke som et opslag. | `['user_id' => '42']` |
-| `virksomhed($cvr)` | Op til 10 CVR-numre, som tekst, tal eller liste. | Liste af virksomheder |
-| `soegNavn('Rishah')` | Alle ord skal passe. Højst 25. | Liste af virksomheder |
-| `produktionsenhed($p)` | Op til 10 P-numre. | Liste af P-enheder |
-| `produktionsenhedPaaAdresse('Nybrovej 410 2800')` | Vejnavn, husnummer og postnummer. | Liste af P-enheder |
-| `regnskab($cvr, $dato = null, $omgjort = false)` | Regnskaber med dokumenter. | Liste af regnskaber |
-| `ejere($cvr)` | Legale ejere op gennem kæden, højst fem led. | Liste |
-| `datterselskaber($cvr)` | Ejede virksomheder ned gennem kæden. | Liste |
-| `roller($cvr, $kunAktive = true)` | Direktion, bestyrelse, stiftere, revisor m.fl. | Liste pr. deltager |
-| `ansatte($cvr)` | Ansatte og årsværk pr. måned, kvartal og år. | Liste |
-| `soeg($filter)` | Målgruppesøgning. Se nedenfor. | `['virksomheder' => …, 'pagination_token' => …]` |
+| PHP | `composer require cvrkode/cvrkode` | [php](php) |
+| JavaScript og TypeScript | `npm install cvrkode` | [js](js) |
+| Python | `pip install cvrkode` | [python](python) |
+| C# og .NET | `dotnet add package Cvrkode` | [dotnet](dotnet) |
+| Go | `go get github.com/cvrkode/cvrkode/go@v1.1.0` | [go](go) |
+| Java (JitPack) | `com.github.cvrkode:cvrkode:v1.1.0` | [java](java) |
 
-Felterne og svarene er beskrevet i [dokumentationen](https://cvrkode.dk/dokumentation.php).
+Til alle andre sprog er hele API'et beskrevet i OpenAPI 3.1: [openapi/openapi.yaml](openapi/openapi.yaml), også på https://cvrkode.dk/openapi.yaml.
 
-### Målgruppesøgning
-
-```php
-$side = $cvr->soeg([
-    'hovedbranchekoder' => ['620100', '620200'],
-    'postnumre'         => [8000, 8200],
-    'ansatte_min'       => 2,
-    'reklamebeskyttet'  => false,
-    'limit'             => 100,
-]);
-
-// Næste side:
-$side = $cvr->soeg([... , 'pagination_token' => $side['pagination_token']]);
-```
-
-**Reklamebeskyttelse:** Står `reklamebeskyttet` til `true`, har virksomheden frabedt sig henvendelser med henblik på direkte markedsføring. Det er ulovligt at se bort fra det.
-
-## Fejl
-
-Går et kald galt, kastes `Cvrkode\CvrkodeException`. Læs den faste fejlkode med `getFejlkode()`:
-
-```php
-use Cvrkode\CvrkodeException;
-
-try {
-    $liste = $cvr->virksomhed($nummer);
-} catch (CvrkodeException $e) {
-    if ($e->erMidlertidig()) {
-        // for_mange_kald, registret_svarer_ikke, forbindelse eller intern_fejl: prøv igen om lidt
-    } elseif ($e->getFejlkode() === 'noegle_ugyldig') {
-        // nøglen er ukendt eller tilbagekaldt
-    }
-}
-```
-
-Et forkert CVR-nummer (ikke 8 cifre) eller en adresse uden https afvises med `InvalidArgumentException`, før noget sendes.
-
-Grænsen er 10 kald i sekundet pr. nøgle. Rammer klienten den, venter den selv og prøver én gang til. Det kan ændres i konstruktøren:
-
-```php
-$cvr = new Client($noegle, forsoegVed429: 0);   // ingen nye forsøg
-```
-
-## Sikkerhed
-
-- Nøglen hører hjemme på jeres server. Send den aldrig ud til en browser eller en app.
-- Klienten sender kun nøglen over https, og certifikatet kontrolleres altid.
-- cvrkode gemmer ikke de numre, navne og adresser, I slår op — kun antallet af opslag.
+Dokumentation: https://cvrkode.dk/dokumentation.php
 
 ## Prøver
 
-```bash
-composer install
-vendor/bin/phpunit tests
-```
+Alle pakker prøves mod den samme falske cvrkode i [proeve/server.py](proeve/server.py), der følger dokumentationen. Vejledningen til hvert sprog står i mappens README.
 
-Prøverne mod den rigtige API kører kun, når `CVRKODE_TEST_NOEGLE` og `CVRKODE_TEST_ADRESSE` er sat.
+## Udgivelse
+
+Alle pakker har samme versionsnummer. Et mærke `vX.Y.Z` på arkivet kører prøverne for alle sprog og udgiver derefter alle pakker på én gang: npm, PyPI og nuget.org direkte fra GitHub uden nøgler, Go med et mærke `go/vX.Y.Z`, mens Packagist og JitPack henter selv.
 
 ## Licens
 

@@ -1,5 +1,15 @@
 * text=auto eol=lf
-/tests export-ignore
+
+# PHP-pakken hentes som zip fra arkivet. Kun det, PHP skal bruge, kommer med.
+/.github    export-ignore
+/js         export-ignore
+/python     export-ignore
+/dotnet     export-ignore
+/go         export-ignore
+/java       export-ignore
+/openapi    export-ignore
+/proeve     export-ignore
+/php/tests  export-ignore
+/jitpack.yml export-ignore
 /.gitattributes export-ignore
 /.gitignore export-ignore
-/phpunit.xml.dist export-ignore
