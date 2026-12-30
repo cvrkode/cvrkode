@@ -4,8 +4,8 @@
 # wordpress.org's SVN: trunk opdateres, og der laves tags/1.0.3.
 # Det sker kun, hvis mærket passer med versionen i pluginfilen og med
 # «Stable tag» i readme.txt, og hvis alle PHP-filer kan læses af PHP.
-# Adgangen til SVN ligger som hemmeligheder i GitHub (SVN_USERNAME og
-# SVN_PASSWORD) og kommer aldrig i loggen.
+# Brugernavnet hos wordpress.org er cvrkode. SVN-adgangskoden ligger som
+# hemmeligheden SVN_PASSWORD i GitHub og kommer aldrig i loggen.
 name: wordpress
 
 on:
@@ -42,7 +42,7 @@ jobs:
 
       - name: Læg i wordpress.org's SVN
         env:
-          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_USERNAME: cvrkode
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
         run: |
           set -euo pipefail
