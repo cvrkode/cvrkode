@@ -1,0 +1,63 @@
+# WordPress-pluginnet «cvrkode CVR Lookup for WooCommerce».
+#
+# Når der laves en udgivelse med et mærke som wp/v1.0.3, lægges pluginnet i
+# wordpress.org's SVN: trunk opdateres, og der laves tags/1.0.3.
+# Det sker kun, hvis mærket passer med versionen i pluginfilen og med
+# «Stable tag» i readme.txt, og hvis alle PHP-filer kan læses af PHP.
+# Adgangen til SVN ligger som hemmeligheder i GitHub (SVN_USERNAME og
+# SVN_PASSWORD) og kommer aldrig i loggen.
+name: wordpress
+
+on:
+  push:
+    tags: ["wp/v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wordpress-svn
+  cancel-in-progress: false
+
+jobs:
+  udgiv:
+    runs-on: ubuntu-latest
+    environment: wordpress
+    env:
+      SLUG: cvrkode-cvr-lookup-for-woocommerce
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kontrollér version og PHP
+        run: |
+          set -euo pipefail
+          V="${GITHUB_REF_NAME#wp/v}"
+          D="wordpress/$SLUG"
+          H=$(grep -m1 -E '^\s*\*?\s*Version:' "$D/$SLUG.php" | sed -E 's/.*Version:\s*//; s/\s*$//')
+          S=$(grep -m1 -E '^Stable tag:' "$D/readme.txt" | sed -E 's/Stable tag:\s*//; s/\s*$//')
+          echo "Mærke $V, plugin $H, stable tag $S"
+          [ "$V" = "$H" ] && [ "$V" = "$S" ] || { echo "Versionerne passer ikke"; exit 1; }
+          find "$D" -name '*.php' -print0 | xargs -0 -n1 php -l
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+
+      - name: Læg i wordpress.org's SVN
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [ -n "$SVN_USERNAME" ] && [ -n "$SVN_PASSWORD" ] || { echo "SVN-hemmelighederne mangler"; exit 1; }
+          sudo apt-get update -qq && sudo apt-get install -y -qq subversion rsync >/dev/null
+          URL="https://plugins.svn.wordpress.org/$SLUG"
+          svn checkout --depth immediates "$URL" svn -q
+          svn update --set-depth infinity svn/trunk -q
+          svn update --set-depth immediates svn/tags -q
+          if [ -d "svn/tags/$VERSION" ]; then echo "tags/$VERSION findes allerede i SVN"; exit 1; fi
+          rsync -rc --delete "wordpress/$SLUG/" svn/trunk/
+          cd svn
+          svn add --force trunk -q
+          svn status trunk | awk '/^!/ {print $2}' | xargs -r svn rm -q
+          svn copy trunk "tags/$VERSION" -q
+          svn status
+          svn commit -m "Version $VERSION" --non-interactive --no-auth-cache \
+            --username "$SVN_USERNAME" --password "$SVN_PASSWORD"

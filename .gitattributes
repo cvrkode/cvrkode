@@ -9,6 +9,7 @@
 /java       export-ignore
 /openapi    export-ignore
 /proeve     export-ignore
+/wordpress  export-ignore
 /php/tests  export-ignore
 /jitpack.yml export-ignore
 /.gitattributes export-ignore

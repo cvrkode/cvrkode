@@ -1,0 +1,100 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: cvrkode-cvr-lookup-for-woocommerce 1.0.3\n"
+"Language: da_DK\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Domain: cvrkode-cvr-lookup-for-woocommerce\n"
+
+msgid "8 digits – fills in company and address"
+msgstr "8 cifre – udfylder firma og adresse"
+
+msgid "A CVR number has 8 digits."
+msgstr "Et CVR-nummer har 8 cifre."
+
+msgid "A key ending in %s is saved. Leave the field empty to keep it."
+msgstr "Der er gemt en nøgle, der slutter på %s. Lad feltet stå tomt for at beholde den."
+
+msgid "API key"
+msgstr "API-nøgle"
+
+msgid "According to CVR, this company is no longer active."
+msgstr "Ifølge CVR er virksomheden ikke længere aktiv."
+
+msgid "Adds a CVR number field to the WooCommerce checkout. When a Danish customer enters their CVR number, company name and address are filled in from the Danish Central Business Register (CVR) through cvrkode."
+msgstr "Tilføjer et felt til CVR-nummer i WooCommerce-kassen. Når en dansk kunde skriver sit CVR-nummer, udfyldes firmanavn og adresse fra Det Centrale Virksomhedsregister (CVR) gennem cvrkode."
+
+msgid "CVR number"
+msgstr "CVR-nummer"
+
+msgid "Company and address filled in from CVR. Correct them if something is wrong."
+msgstr "Firma og adresse er hentet fra CVR. Ret dem, hvis noget ikke passer."
+
+msgid "Company name"
+msgstr "Firmanavn"
+
+msgid "Create a key on your profile page at cvrkode.dk. It is stored encrypted."
+msgstr "Lav en nøgle på din profilside på cvrkode.dk. Den gemmes krypteret."
+
+msgid "Looking up the company…"
+msgstr "Slår virksomheden op …"
+
+msgid "No company with this CVR number was found."
+msgstr "Der blev ikke fundet en virksomhed med det CVR-nummer."
+
+msgid "Remove key"
+msgstr "Fjern nøglen"
+
+msgid "Save and test key"
+msgstr "Gem og prøv nøglen"
+
+msgid "Settings"
+msgstr "Indstillinger"
+
+msgid "The API key has been removed."
+msgstr "API-nøglen er fjernet."
+
+msgid "The API key works and has been saved."
+msgstr "API-nøglen virker og er gemt."
+
+msgid "The CVR number must be 8 digits."
+msgstr "CVR-nummeret skal være 8 cifre."
+
+msgid "The key is correct, but the cvrkode account is not active. Contact support@cvrkode.dk. The key has not been saved."
+msgstr "Nøglen er rigtig, men kontoen hos cvrkode er ikke aktiv. Skriv til support@cvrkode.dk. Nøglen er ikke gemt."
+
+msgid "The key is correct, but the email address of the cvrkode account has not been confirmed yet. Click the link in the email from cvrkode, and save the key again. It has not been saved."
+msgstr "Nøglen er rigtig, men mailadressen på kontoen hos cvrkode er ikke bekræftet endnu. Tryk på linket i mailen fra cvrkode, og gem nøglen igen. Den er ikke gemt."
+
+msgid "The lookup is not available right now. Fill in company and address yourself."
+msgstr "Opslaget virker ikke lige nu. Udfyld selv firma og adresse."
+
+msgid "The saved API key can no longer be read, probably because the secret keys in wp-config.php have been changed. Enter the key again."
+msgstr "Den gemte API-nøgle kan ikke længere læses, sandsynligvis fordi de hemmelige nøgler i wp-config.php er ændret. Skriv nøglen igen."
+
+msgid "When a customer enters a CVR number at checkout, the number is sent to cvrkode (Rishah ApS, Denmark) to look up the company's name and address in the Danish Central Business Register. Only the CVR number is sent. cvrkode does not store the number or the answer. The CVR number is saved on the order."
+msgstr "Når en kunde skriver et CVR-nummer i kassen, sendes nummeret til cvrkode (Rishah ApS, Danmark) for at slå virksomhedens navn og adresse op i Det Centrale Virksomhedsregister. Kun CVR-nummeret sendes. cvrkode gemmer hverken nummeret eller svaret. CVR-nummeret gemmes på ordren."
+
+msgid "When a customer in Denmark enters their CVR number at checkout, company name and address are filled in from the Danish Central Business Register. You need an API key from %s."
+msgstr "Når en kunde i Danmark skriver sit CVR-nummer i kassen, udfyldes firmanavn og adresse fra Det Centrale Virksomhedsregister. Du skal bruge en API-nøgle fra %s."
+
+msgid "You are not allowed to do this."
+msgstr "Du har ikke lov til at gøre dette."
+
+msgid "cvrkode CVR Lookup for WooCommerce"
+msgstr "cvrkode CVR-opslag for WooCommerce"
+
+msgid "cvrkode could not be reached, so the key could not be checked. It has not been saved. Try again in a moment."
+msgstr "cvrkode kunne ikke nås, så nøglen kunne ikke kontrolleres. Den er ikke gemt. Prøv igen om lidt."
+
+msgid "cvrkode does not know this key. It has not been saved. Check that you copied all of it."
+msgstr "cvrkode kender ikke denne nøgle. Den er ikke gemt. Kontrollér, at du har kopieret hele nøglen."
+
+msgid "cvrkode – CVR lookup"
+msgstr "cvrkode – CVR-opslag"
+
+msgid "cvrkode – CVR lookup needs WooCommerce to be active."
+msgstr "cvrkode – CVR-opslag kræver, at WooCommerce er aktiveret."
+
