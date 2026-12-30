@@ -5,7 +5,7 @@
 # Det sker kun, hvis mærket passer med versionen i pluginfilen og med
 # «Stable tag» i readme.txt, og hvis alle PHP-filer kan læses af PHP.
 # Brugernavnet hos wordpress.org er cvrkode. SVN-adgangskoden ligger som
-# hemmeligheden SVN_PASSWORD i GitHub og kommer aldrig i loggen.
+# hemmeligheden SVN_PASSWORD (eller CVRKODE) i GitHub og kommer aldrig i loggen.
 name: wordpress
 
 on:
@@ -43,7 +43,7 @@ jobs:
       - name: Læg i wordpress.org's SVN
         env:
           SVN_USERNAME: cvrkode
-          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD || secrets.CVRKODE }}
         run: |
           set -euo pipefail
           [ -n "$SVN_USERNAME" ] && [ -n "$SVN_PASSWORD" ] || { echo "SVN-hemmelighederne mangler"; exit 1; }
